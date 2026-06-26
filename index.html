@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAA Quiz — Design & Analysis of Algorithms</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #09090f;
+    --surface: #111120;
+    --surface2: #181830;
+    --border: #252545;
+    --border-bright: #3a3a6a;
+    --text: #e8e8f8;
+    --text-muted: #7070a0;
+    --text-dim: #4a4a70;
+
+    --easy: #00e5a0;
+    --easy-dim: #00e5a015;
+    --easy-glow: #00e5a040;
+    --medium: #fbbf24;
+    --medium-dim: #fbbf2415;
+    --medium-glow: #fbbf2440;
+    --hard: #f97316;
+    --hard-dim: #f9731615;
+    --hard-glow: #f9731640;
+    --insane: #e879f9;
+    --insane-dim: #e879f915;
+    --insane-glow: #e879f940;
+
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --correct: #00e5a0;
+    --wrong: #ff4d6d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -30%;
+    left: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(circle, rgba(108,99,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to { transform: translate(8%,5%) scale(1.1); }
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 40px 0 36px;
+  }
+
+  .logo-tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border: 1px solid var(--border-bright);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+    background: rgba(108,99,255,0.06);
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #e8e8f8 30%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.15;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-top: 10px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Level cards grid */
+  .levels-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 32px;
+  }
+
+  @media (max-width: 520px) {
+    .levels-grid { grid-template-columns: 1fr; }
+  }
+
+  .level-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .level-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .level-card.easy::before { background: var(--easy-dim); }
+  .level-card.medium::before { background: var(--medium-dim); }
+  .level-card.hard::before { background: var(--hard-dim); }
+  .level-card.insane::before { background: var(--insane-dim); }
+
+  .level-card:not(.locked):hover {
+    transform: translateY(-3px);
+    border-color: var(--border-bright);
+  }
+  .level-card.easy:not(.locked):hover { border-color: var(--easy); box-shadow: 0 8px 32px var(--easy-glow); }
+  .level-card.medium:not(.locked):hover { border-color: var(--medium); box-shadow: 0 8px 32px var(--medium-glow); }
+  .level-card.hard:not(.locked):hover { border-color: var(--hard); box-shadow: 0 8px 32px var(--hard-glow); }
+  .level-card.insane:not(.locked):hover { border-color: var(--insane); box-shadow: 0 8px 32px var(--insane-glow); }
+  .level-card:not(.locked):hover::before { opacity: 1; }
+
+  .level-card.locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+  }
+
+  .level-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .level-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+  .easy .level-badge { color: var(--easy); background: var(--easy-dim); border: 1px solid var(--easy-glow); }
+  .medium .level-badge { color: var(--medium); background: var(--medium-dim); border: 1px solid var(--medium-glow); }
+  .hard .level-badge { color: var(--hard); background: var(--hard-dim); border: 1px solid var(--hard-glow); }
+  .insane .level-badge { color: var(--insane); background: var(--insane-dim); border: 1px solid var(--insane-glow); }
+
+  .lock-icon {
+    font-size: 18px;
+    opacity: 0.6;
+  }
+
+  .level-name {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .level-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .level-stats {
+    display: flex;
+    gap: 16px;
+  }
+
+  .stat {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .stat span {
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .best-score {
+    margin-top: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+  .easy .best-score { color: var(--easy); }
+  .medium .best-score { color: var(--medium); }
+  .hard .best-score { color: var(--hard); }
+  .insane .best-score { color: var(--insane); }
+
+  .unlock-hint {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* History section */
+  .history-section {
+    margin-top: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .history-header {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .history-header h3 {
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .clear-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+  }
+  .clear-btn:hover { border-color: var(--wrong); color: var(--wrong); }
+
+  .history-list {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .history-item:last-child { border-bottom: none; }
+
+  .history-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .history-item.easy .history-dot { background: var(--easy); }
+  .history-item.medium .history-dot { background: var(--medium); }
+  .history-item.hard .history-dot { background: var(--hard); }
+  .history-item.insane .history-dot { background: var(--insane); }
+
+  .history-level {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    min-width: 60px;
+  }
+  .history-item.easy .history-level { color: var(--easy); }
+  .history-item.medium .history-level { color: var(--medium); }
+  .history-item.hard .history-level { color: var(--hard); }
+  .history-item.insane .history-level { color: var(--insane); }
+
+  .history-score {
+    font-weight: 600;
+    flex: 1;
+  }
+
+  .history-date {
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .no-history {
+    padding: 28px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ===== QUIZ SCREEN ===== */
+  #quiz-screen { display: none; }
+
+  .quiz-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0;
+    margin-bottom: 8px;
+  }
+
+  .back-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .back-btn:hover { border-color: var(--text-muted); color: var(--text); }
+
+  .quiz-level-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 12px;
+  }
+
+  .q-counter {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 4px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .easy-fill { background: var(--easy); }
+  .medium-fill { background: var(--medium); }
+  .hard-fill { background: var(--hard); }
+  .insane-fill { background: var(--insane); }
+
+  /* Question card */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 30px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .q-text {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.65;
+    color: var(--text);
+  }
+
+  /* Options */
+  .options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    text-align: left;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    line-height: 1.5;
+  }
+
+  .option-letter {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--border-bright);
+    background: var(--surface2);
+    transform: translateX(3px);
+  }
+
+  .option-btn:hover:not(:disabled) .option-letter {
+    background: rgba(108,99,255,0.15);
+    border-color: var(--accent);
+    color: var(--accent2);
+  }
+
+  .option-btn.correct {
+    border-color: var(--correct);
+    background: rgba(0,229,160,0.06);
+  }
+  .option-btn.correct .option-letter {
+    background: var(--correct);
+    border-color: var(--correct);
+    color: #000;
+  }
+
+  .option-btn.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,77,109,0.06);
+  }
+  .option-btn.wrong .option-letter {
+    background: var(--wrong);
+    border-color: var(--wrong);
+    color: #fff;
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  /* Explanation box */
+  .explanation-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    animation: fadeUp 0.25s ease;
+    display: none;
+  }
+
+  .explanation-box strong {
+    color: var(--text);
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Next button */
+  .next-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.2s;
+    display: none;
+  }
+
+  .next-btn.easy-btn { background: var(--easy); color: #000; }
+  .next-btn.medium-btn { background: var(--medium); color: #000; }
+  .next-btn.hard-btn { background: var(--hard); color: #000; }
+  .next-btn.insane-btn { background: var(--insane); color: #000; }
+
+  .next-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* ===== RESULT SCREEN ===== */
+  #result-screen { display: none; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    animation: fadeUp 0.4s ease;
+  }
+
+  .result-emoji {
+    font-size: 54px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .result-score {
+    font-size: 64px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .result-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .result-msg {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+    line-height: 1.7;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .result-msg strong { color: var(--text); }
+
+  .unlock-banner {
+    background: rgba(108,99,255,0.1);
+    border: 1px solid rgba(108,99,255,0.3);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: var(--accent2);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .result-btns {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .result-btns button {
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .retake-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+  }
+  .retake-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  .home-btn {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+  }
+  .home-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+  /* score bar in result */
+  .score-bar-wrap {
+    background: var(--surface2);
+    border-radius: 6px;
+    height: 8px;
+    margin: 16px 0 24px;
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 1s ease;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HOME SCREEN -->
+  <div id="home-screen">
+    <header>
+      <div class="logo-tag">DAA · Design & Analysis of Algorithms</div>
+      <h1>Algorithm<br>Intelligence Test</h1>
+      <p class="subtitle">// 4 levels · 80 questions · adaptive unlock</p>
+    </header>
+
+    <div class="levels-grid" id="levels-grid"></div>
+
+    <div class="history-section" style="margin-top:28px;">
+      <div class="history-header">
+        <h3>// Attempt History</h3>
+        <button class="clear-btn" onclick="clearHistory()">Clear All</button>
+      </div>
+      <div id="history-list">
+        <div class="no-history">No attempts yet. Start with Level 01.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen">
+    <div class="quiz-nav">
+      <button class="back-btn" onclick="goHome()">← Back</button>
+      <span class="quiz-level-badge" id="quiz-badge"></span>
+      <span class="q-counter" id="q-counter"></span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="question-card" id="question-card">
+      <div class="q-number" id="q-number"></div>
+      <div class="q-text" id="q-text"></div>
+    </div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="explanation-box" id="explanation-box"><strong>// Explanation</strong><span id="explanation-text"></span></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result-screen">
+    <div class="quiz-nav">
+      <button class="back-btn" onclick="goHome()">← Home</button>
+    </div>
+    <div class="result-card">
+      <span class="result-emoji" id="result-emoji"></span>
+      <div class="result-score" id="result-score"></div>
+      <div class="result-label" id="result-label"></div>
+      <div class="score-bar-wrap"><div class="score-bar-fill" id="score-bar" style="width:0%"></div></div>
+      <div class="result-msg" id="result-msg"></div>
+      <div class="unlock-banner" id="unlock-banner" style="display:none"></div>
+      <div class="result-btns">
+        <button class="retake-btn" onclick="retakeQuiz()">↺ Retake</button>
+        <button class="home-btn" onclick="goHome()">⌂ Levels</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========================
+// QUESTION BANK
+// ========================
+const LEVELS = [
+  { id: 'easy', name: 'Initiate', badge: 'LVL 01', color: 'easy', desc: 'Definitions, basic concepts, and terminology' },
+  { id: 'medium', name: 'Practitioner', badge: 'LVL 02', color: 'medium', desc: 'Algorithm mechanics, comparisons, applications' },
+  { id: 'hard', name: 'Analyst', badge: 'LVL 03', color: 'hard', desc: 'Complexity proofs, recurrences, design tradeoffs' },
+  { id: 'insane', name: 'Theorist', badge: 'LVL 04', color: 'insane', desc: 'NP theory, advanced analysis, edge cases' },
+];
+
+const QUESTIONS = {
+easy: [
+  { q: "What is a Minimum Spanning Tree (MST)?", opts: ["A tree with maximum total edge weight", "A subgraph that connects all vertices with minimum total edge weight", "A tree formed by DFS traversal", "The shortest path between two nodes"], ans: 1, explanation: "An MST is a spanning tree of a connected weighted graph with the minimum possible total edge weight. It connects all n vertices with exactly n–1 edges and no cycles." },
+  { q: "Which traversal uses a stack (or recursion) to explore as deep as possible before backtracking?", opts: ["Breadth-First Search", "Topological Sort", "Depth-First Search", "Dijkstra's Algorithm"], ans: 2, explanation: "DFS uses a stack (implicit via recursion) to go deep along each branch before backtracking, unlike BFS which uses a queue for level-by-level exploration." },
+  { q: "What data structure does BFS primarily use?", opts: ["Stack", "Priority Queue", "Queue", "Deque"], ans: 2, explanation: "BFS uses a queue (FIFO). Nodes are enqueued when discovered and dequeued in order, ensuring level-by-level exploration." },
+  { q: "What does the 'threshold n₀' represent in asymptotic notation?", opts: ["The maximum input size the algorithm can handle", "The input size beyond which the bound holds for all larger n", "The average case input size", "The number of basic operations"], ans: 1, explanation: "In O(f(n)) notation, n₀ is the minimum input size past which c·f(n) always dominates the algorithm's actual cost—the bound is only required to hold for n ≥ n₀." },
+  { q: "Which algorithm is preferred when a graph has negative-weight edges for single-source shortest paths?", opts: ["Dijkstra's Algorithm", "Floyd-Warshall", "Prim's Algorithm", "Bellman-Ford Algorithm"], ans: 3, explanation: "Bellman-Ford handles negative-weight edges and even detects negative-weight cycles, unlike Dijkstra which requires non-negative edge weights." },
+  { q: "What is the core idea behind Divide-and-Conquer?", opts: ["Build the solution greedily one element at a time", "Split the problem, solve subproblems recursively, then combine results", "Store and reuse solutions to overlapping subproblems", "Explore all possibilities via backtracking"], ans: 1, explanation: "Divide-and-Conquer splits a problem into independent subproblems, solves each recursively, then merges the results. Classic examples: Merge Sort, Binary Search, Quick Sort." },
+  { q: "What is the time complexity of Binary Search?", opts: ["O(n)", "O(n²)", "O(log n)", "O(n log n)"], ans: 2, explanation: "Binary Search halves the search space each step, giving a recurrence T(n) = T(n/2) + O(1), which solves to O(log n) by the Master Theorem." },
+  { q: "In the Activity Selection Problem, which strategy always yields an optimal solution?", opts: ["Select activity with shortest duration", "Select activity with earliest start time", "Select activity with earliest finish time", "Select activity with most overlap"], ans: 2, explanation: "Greedy choice: always pick the activity that finishes earliest. This maximizes the remaining time for future activities, provably yielding maximum number of non-overlapping activities." },
+  { q: "What does BFS guarantee on an unweighted graph?", opts: ["The minimum-weight path", "The lexicographically smallest path", "The shortest path in terms of number of edges", "A topologically sorted order"], ans: 2, explanation: "BFS explores vertices level by level, so the first time it reaches a vertex it has done so via the fewest edges—guaranteeing shortest hop-count paths on unweighted graphs." },
+  { q: "What is the recurrence relation for Merge Sort?", opts: ["T(n) = T(n-1) + O(n)", "T(n) = 2T(n/2) + O(n)", "T(n) = T(n/2) + O(1)", "T(n) = 4T(n/2) + O(n²)"], ans: 1, explanation: "Merge Sort splits the array into 2 halves (T(n/2) each), then merges in O(n). Total: T(n) = 2T(n/2) + O(n), which gives O(n log n) via Master Theorem Case 2." },
+  { q: "Which problem is the 0/1 Knapsack best solved by?", opts: ["Greedy Algorithm", "Divide and Conquer", "Dynamic Programming", "Branch and Bound only"], ans: 2, explanation: "0/1 Knapsack has overlapping subproblems and optimal substructure, making Dynamic Programming ideal. Unlike Fractional Knapsack, items can't be split, so greedy fails." },
+  { q: "What does 'topological sorting' apply to?", opts: ["Undirected weighted graphs", "Directed Acyclic Graphs (DAGs)", "Minimum spanning trees", "Complete bipartite graphs"], ans: 1, explanation: "Topological sorting orders vertices of a DAG such that for every directed edge u→v, u comes before v. It's undefined for graphs with cycles." },
+  { q: "What is the worst-case time complexity of Quick Sort?", opts: ["O(n log n)", "O(n²)", "O(n)", "O(log n)"], ans: 1, explanation: "Quick Sort's worst case is O(n²), occurring when the pivot is always the smallest or largest element (e.g. already-sorted array with naive pivot selection)." },
+  { q: "Which notation represents an exact asymptotic bound (both upper and lower)?", opts: ["Big-O", "Big-Ω", "Big-Θ", "Little-o"], ans: 2, explanation: "Θ(f(n)) means the function is both O(f(n)) and Ω(f(n))—it's sandwiched between c₁f(n) and c₂f(n) for large n, giving a tight bound." },
+  { q: "What is the Fibonacci problem's key feature in Dynamic Programming?", opts: ["It has no base case", "Subproblems overlap—fib(n-1) and fib(n-2) share sub-computations", "It requires a greedy choice", "Each subproblem is independent"], ans: 1, explanation: "The naive recursive Fibonacci recomputes the same subproblems exponentially many times. DP memoizes or tabulates these, reducing time from O(2ⁿ) to O(n)." },
+  { q: "How does DFS differ from BFS in terms of exploration order?", opts: ["DFS explores all neighbors before going deeper", "DFS goes as deep as possible on one branch before backtracking", "DFS always finds the shortest path", "DFS uses a queue internally"], ans: 1, explanation: "DFS dives deep along one path first (using a stack/recursion), while BFS explores all immediate neighbors before moving further (using a queue)." },
+  { q: "Which of these is NOT a valid greedy algorithm problem?", opts: ["Activity Selection", "Fractional Knapsack", "0/1 Knapsack", "Huffman Coding"], ans: 2, explanation: "0/1 Knapsack cannot be solved optimally by a greedy approach since items cannot be fractioned. Profit/weight ratio doesn't always give the optimal set of whole items." },
+  { q: "What property must a graph have for Dijkstra's algorithm to give correct results?", opts: ["It must be directed", "It must have non-negative edge weights", "It must have no cycles", "It must be bipartite"], ans: 1, explanation: "Dijkstra relies on the greedy assumption that a finalized vertex's shortest path won't be improved later. Negative edges can violate this, causing incorrect results." },
+  { q: "In Quick Sort, the best case occurs when:", opts: ["The pivot is always the minimum element", "The array is already sorted", "The pivot always divides the array into two equal halves", "All elements are equal"], ans: 2, explanation: "Best case for Quick Sort is O(n log n), achieved when the pivot splits the array into two equal halves each time, giving balanced recursion T(n) = 2T(n/2) + O(n)." },
+  { q: "What is the space complexity of Merge Sort?", opts: ["O(1)", "O(log n)", "O(n)", "O(n²)"], ans: 2, explanation: "Merge Sort requires O(n) auxiliary space for the temporary arrays used during the merge step, unlike in-place sorts like Quick Sort or Insertion Sort." },
+],
+
+medium: [
+  { q: "Why does profit/weight ratio NOT always work for the 0/1 Knapsack problem?", opts: ["Because items have no weight", "Items cannot be split; taking fractions of high-ratio items isn't allowed, so greedy selections may leave worse total value", "Greedy always works for Knapsack", "The ratio doesn't account for knapsack capacity"], ans: 1, explanation: "In 0/1 Knapsack, you must take or leave whole items. Greedily picking the best ratio may fill capacity with one item, missing a better combination of other items." },
+  { q: "What is the recurrence relation for the 0/1 Knapsack problem?", opts: ["dp[i][w] = dp[i-1][w]", "dp[i][w] = max(dp[i-1][w], val[i] + dp[i-1][w-wt[i]]) if wt[i] ≤ w", "dp[i][w] = dp[i][w-1] + val[i]", "dp[i][w] = min(dp[i-1][w], val[i])"], ans: 1, explanation: "For each item i and capacity w: either skip it (dp[i-1][w]) or include it (val[i] + dp[i-1][w-wt[i]]) if it fits. Take the max. This is the core DP recurrence." },
+  { q: "What is the key difference between Dynamic Programming and Divide-and-Conquer?", opts: ["D&C cannot use recursion", "DP handles overlapping subproblems by memoizing; D&C subproblems are independent and not reused", "DP always uses less memory", "D&C is always faster than DP"], ans: 1, explanation: "Divide-and-Conquer subproblems are disjoint (e.g. Merge Sort halves don't overlap). DP is used when subproblems overlap—storing solutions avoids redundant recomputation." },
+  { q: "Which algorithm correctly finds SSSP in a graph with negative edges but no negative cycles?", opts: ["Dijkstra's", "Prim's", "Floyd-Warshall for single source", "Bellman-Ford"], ans: 3, explanation: "Bellman-Ford relaxes all edges V-1 times, correctly handling negative edges. It also detects negative cycles. Floyd-Warshall handles all-pairs, not single-source efficiently." },
+  { q: "What is the time complexity of Bellman-Ford?", opts: ["O(V log V)", "O(E log V)", "O(V · E)", "O(V²)"], ans: 2, explanation: "Bellman-Ford performs V-1 rounds of relaxing all E edges, giving O(V·E). An extra pass can detect negative cycles." },
+  { q: "In topological sorting, which condition guarantees a valid ordering exists?", opts: ["Graph must be strongly connected", "Graph must be a DAG (no directed cycles)", "Graph must be undirected", "Graph must have equal in-degree for all nodes"], ans: 1, explanation: "Topological ordering exists if and only if the graph is a Directed Acyclic Graph. A cycle creates a contradiction: A must come before B which must come before A." },
+  { q: "What distinguishes Branch and Bound from Backtracking?", opts: ["Backtracking uses a bound function; Branch and Bound doesn't", "Branch and Bound uses a bounding function to prune branches early, making it more efficient for optimization problems", "Both are identical in approach", "Branch and Bound only works on trees"], ans: 1, explanation: "Backtracking prunes only infeasible solutions. Branch and Bound additionally computes an upper/lower bound on the best achievable value in a subtree, pruning non-optimal paths." },
+  { q: "What is the Optimal Merge Pattern useful for?", opts: ["Finding MST of a graph", "Finding minimum cost to merge n sorted files/sequences", "Sorting an array in O(n log n)", "Balancing a binary search tree"], ans: 1, explanation: "Optimal Merge Pattern (using a min-heap/priority queue) minimizes the total cost of merging n sorted files. It repeatedly merges the two smallest files, similar to Huffman coding." },
+  { q: "What is the time complexity of Floyd-Warshall algorithm?", opts: ["O(V²)", "O(V · E)", "O(V³)", "O(E log V)"], ans: 2, explanation: "Floyd-Warshall uses three nested loops over V vertices (for k, i, j), giving O(V³). It finds all-pairs shortest paths and handles negative edges (but not negative cycles)." },
+  { q: "What is the significance of a 'back edge' in DFS?", opts: ["It indicates the shortest path", "It indicates a cycle in the graph", "It connects two siblings in the DFS tree", "It represents a cross edge in the DFS forest"], ans: 1, explanation: "A back edge in DFS points from a vertex to one of its ancestors in the DFS tree. The presence of any back edge indicates a cycle in the directed graph." },
+  { q: "In Prim's algorithm for MST, how is the next vertex chosen?", opts: ["Vertex with maximum degree", "Vertex closest to the current MST (minimum weight edge crossing the cut)", "Vertex with smallest index", "Vertex farthest from current MST"], ans: 1, explanation: "Prim's greedily picks the minimum-weight edge that connects a vertex in the MST to a vertex outside it, growing the tree one vertex at a time." },
+  { q: "Which algorithmic approach does Huffman Coding use?", opts: ["Dynamic Programming", "Backtracking", "Greedy", "Divide and Conquer"], ans: 2, explanation: "Huffman Coding is greedy: repeatedly merge the two lowest-frequency nodes into a new internal node. This greedy choice builds an optimal prefix-free code." },
+  { q: "What is the time complexity of Dijkstra's with a binary min-heap?", opts: ["O(V²)", "O((V + E) log V)", "O(V · E)", "O(E²)"], ans: 1, explanation: "With a binary heap, each extract-min is O(log V) done V times, and each decrease-key is O(log V) done E times, giving O((V + E) log V) total." },
+  { q: "What does the 'greedy choice property' mean?", opts: ["Every greedy solution is globally optimal", "A globally optimal solution can be reached by always making a locally optimal choice at each step", "Greedy algorithms always have O(n log n) complexity", "Greedy choice considers all future states"], ans: 1, explanation: "The greedy choice property ensures that locally optimal choices at each step lead to a globally optimal solution, without needing to reconsider previous choices." },
+  { q: "What is the average-case time complexity of Quick Sort?", opts: ["O(n)", "O(n log n)", "O(n²)", "O(log n)"], ans: 1, explanation: "On average, Quick Sort's pivot creates reasonably balanced splits, giving T(n) = 2T(n/2) + O(n) on average, which solves to O(n log n)." },
+  { q: "What is the key advantage of Dynamic Programming over naive recursion?", opts: ["DP always uses less memory", "DP avoids recomputing overlapping subproblems by storing results, reducing time exponentially", "DP handles negative numbers better", "DP works only for graph problems"], ans: 1, explanation: "DP trades space for time. By storing computed subproblem results (memoization/tabulation), it avoids the exponential redundant computation of naive recursive approaches." },
+  { q: "In BFS, which nodes are processed first?", opts: ["Deepest nodes", "Nodes adjacent to the source (Level 1), then their neighbors (Level 2), etc.", "Nodes with highest degree", "Randomly selected nodes"], ans: 1, explanation: "BFS processes all nodes at distance 1 from source first, then distance 2, etc., because it uses a FIFO queue—guaranteeing level-by-level traversal." },
+  { q: "What is the primary limitation of Dijkstra's Algorithm?", opts: ["It cannot find shortest paths in directed graphs", "It fails to produce correct results when the graph has negative-weight edges", "It only works on trees", "It requires all nodes to be connected"], ans: 1, explanation: "Dijkstra's greedy approach assumes once a node is finalized, its distance won't decrease. A negative edge could allow a longer path to later become shorter, breaking this assumption." },
+  { q: "Which of these describes Kruskal's algorithm?", opts: ["Grows MST by adding nearest vertex", "Sorts all edges by weight, adds edge if it doesn't form a cycle (using Union-Find)", "Uses BFS to find MST", "Adds heaviest edge at each step"], ans: 1, explanation: "Kruskal's sorts all edges by weight and greedily adds each edge to the MST if it doesn't create a cycle (checked via Union-Find), until V-1 edges are added." },
+  { q: "What makes an activity selection solution greedy-provable?", opts: ["The problem has optimal substructure only", "The exchange argument: replacing any non-greedy choice with the greedy one never worsens the solution", "The problem has overlapping subproblems", "The solution space is finite"], ans: 1, explanation: "The exchange argument proves greedy correctness: if an optimal solution doesn't include the greedy choice (earliest finish), we can swap it in without reducing the count—proving the greedy choice is safe." },
+],
+
+hard: [
+  { q: "Apply the Master Theorem to T(n) = 3T(n/4) + O(n log n). What is the complexity?", opts: ["Θ(n^log₄3)", "Θ(n log n)", "Θ(n log² n)", "Θ(n²)"], ans: 1, explanation: "Here a=3, b=4, f(n)=n log n. n^(log₄3) ≈ n^0.79. Since f(n) = n log n = Ω(n^(0.79+ε)), Case 3 applies: T(n) = Θ(f(n)) = Θ(n log n)." },
+  { q: "Prove that L₁ ∪ L₂ ∪ L₃ ∈ P given L₁, L₂, L₃ ∈ P. Which argument is correct?", opts: ["Union of polynomial-time sets is NP", "Run TM for L₁, L₂, L₃ sequentially; each is poly-time, and sum of polynomials is polynomial—so the union decider runs in polynomial time", "Union requires exponential time to check membership", "Intersection not union is closed under P"], ans: 1, explanation: "For input x, decide if x∈L₁ (O(n^k₁)), then L₂ (O(n^k₂)), then L₃ (O(n^k₃)). Accept if any accepts. Total time is O(n^k₁ + n^k₂ + n^k₃) = O(n^max(k₁,k₂,k₃)), which is polynomial. P is closed under union." },
+  { q: "What recurrence arises from Strassen's matrix multiplication and what does it solve to?", opts: ["T(n) = 8T(n/2) + O(n²), giving O(n³)", "T(n) = 7T(n/2) + O(n²), giving O(n^log₂7) ≈ O(n^2.81)", "T(n) = 4T(n/2) + O(n), giving O(n²)", "T(n) = 2T(n/2) + O(n²), giving O(n²)"], ans: 1, explanation: "Strassen reduces 8 multiplications to 7 recursive calls on n/2 submatrices plus O(n²) additions: T(n)=7T(n/2)+O(n²). Master Theorem Case 1 gives Θ(n^log₂7)≈Θ(n^2.807)." },
+  { q: "Which condition in the Master Theorem gives T(n) = Θ(n^log_b(a) · log n)?", opts: ["f(n) = O(n^(log_b(a)−ε)) for some ε>0", "f(n) = Θ(n^log_b(a))", "f(n) = Ω(n^(log_b(a)+ε)) for some ε>0", "a·f(n/b) ≤ c·f(n) for c<1"], ans: 1, explanation: "Master Theorem Case 2: when f(n) = Θ(n^log_b(a)), the driving function and the recursive cost are equal, yielding T(n) = Θ(n^log_b(a) · log n)." },
+  { q: "Why does Bellman-Ford run for exactly V−1 iterations?", opts: ["To ensure all cycles are detected", "The longest simple path in a graph has at most V−1 edges; V−1 relaxation rounds guarantee all shortest paths are found", "V−1 is the average path length", "To match Dijkstra's time complexity"], ans: 1, explanation: "A shortest path (with no negative cycles) is simple and has at most V−1 edges. After k rounds, Bellman-Ford correctly computes shortest paths using at most k edges. V−1 rounds suffice for all paths." },
+  { q: "In the context of NP-completeness, what does a polynomial-time reduction L₁ ≤ₚ L₂ imply?", opts: ["L₂ is easier than L₁", "If L₂ ∈ P then L₁ ∈ P; solving L₂ efficiently also solves L₁ efficiently", "L₁ and L₂ are in the same complexity class always", "L₁ reduces in exponential time to L₂"], ans: 1, explanation: "L₁ ≤ₚ L₂ means we can transform any instance of L₁ to L₂ in polynomial time. So: if L₂ can be decided in poly-time, then L₁ can too. The reduction preserves tractability." },
+  { q: "What is the key recurrence and time complexity for the Optimal Binary Search Tree DP?", opts: ["T(n) = O(n log n)", "e[i][j] = min over r of {e[i][r-1] + e[r+1][j] + w(i,j)}, leading to O(n³)", "T(n) = O(n²) with a single DP table", "T(n) = O(n) using greedy root selection"], ans: 1, explanation: "OBST fills a 2D DP table of intervals [i..j]. For each subproblem of size m, we try all m roots, giving O(n²) subproblems × O(n) per subproblem = O(n³) overall." },
+  { q: "What is the time complexity of the N-Queens backtracking solution for N queens on an N×N board?", opts: ["O(N!)", "O(N^N)", "O(2^N)", "O(N²)"], ans: 0, explanation: "N-Queens has O(N!) time complexity. The first queen has N columns, second has at most N-1 valid, etc. The actual pruning reduces this, but the worst case is still O(N!)." },
+  { q: "Which condition makes Floyd-Warshall detect negative cycles?", opts: ["When any dist[i][j] < 0 for i≠j", "When the diagonal dist[i][i] < 0 for any vertex i after the algorithm completes", "When the graph has more edges than vertices", "When source and destination are disconnected"], ans: 1, explanation: "In Floyd-Warshall, dist[i][i] starts as 0. If a negative cycle is reachable from i back to i, the algorithm will set dist[i][i] < 0, indicating a negative cycle." },
+  { q: "What is the precise difference between NP-Hard and NP-Complete?", opts: ["NP-Hard problems are in NP; NP-Complete are not", "NP-Complete = NP-Hard ∩ NP: problems that are in NP AND at least as hard as every NP problem. NP-Hard problems need not be in NP (e.g., the Halting Problem)", "NP-Hard is strictly harder than NP-Complete", "All NP-Hard problems are decidable"], ans: 1, explanation: "NP-Hard: every NP problem reduces to it in poly-time. NP-Complete: NP-Hard AND in NP. NP-Hard problems may be undecidable (e.g. Halting Problem). NP-Complete problems are the hardest problems in NP." },
+  { q: "Apply Master Theorem: T(n) = 2T(n/2) + O(1). What is the result?", opts: ["Θ(n log n)", "Θ(n)", "Θ(log n)", "Θ(n²)"], ans: 1, explanation: "a=2, b=2, f(n)=O(1). n^(log₂2)=n. Since f(n)=O(n^(1-ε)), Case 1 applies: T(n)=Θ(n^log₂2)=Θ(n)." },
+  { q: "In Branch and Bound for TSP, what is a common upper bound strategy?", opts: ["Exact Hamiltonian path cost", "A nearest-neighbor greedy solution gives an initial upper bound to prune branches whose lower bound exceeds it", "The MST cost divided by 2", "The sum of all edge weights"], ans: 1, explanation: "An initial feasible solution (e.g. greedy TSP tour) gives an upper bound UB. Any partial tour whose lower bound ≥ UB is pruned since it cannot beat the known solution." },
+  { q: "Which of these correctly justifies choosing Bellman-Ford over Dijkstra?", opts: ["Bellman-Ford is always faster", "When the graph has negative-weight edges or you need negative cycle detection, Bellman-Ford is correct while Dijkstra gives wrong results", "Dijkstra doesn't work on sparse graphs", "Bellman-Ford works only on undirected graphs"], ans: 1, explanation: "Dijkstra's greedy approach fails with negative edges. Bellman-Ford's relaxation-based approach handles them correctly, detecting negative cycles as a bonus—at the cost of higher time complexity O(VE) vs O((V+E)log V)." },
+  { q: "What is the time and space complexity of the standard 0/1 Knapsack DP solution?", opts: ["O(n·W) time, O(n·W) space", "O(n log n) time, O(n) space", "O(n²) time, O(n) space", "O(2ⁿ) time, O(n) space"], ans: 0, explanation: "The standard DP builds an n×W table. Both time (filling all cells) and space are O(n·W). Space can be optimized to O(W) using a 1D rolling array." },
+  { q: "What does 'optimal substructure' mean in the context of DP?", opts: ["The globally optimal solution can be constructed from optimal solutions to its subproblems", "All subproblems have the same size", "The problem can be solved by a greedy approach", "Subproblems don't overlap"], ans: 0, explanation: "Optimal substructure: an optimal solution to the problem contains optimal solutions to its subproblems. This property (along with overlapping subproblems) makes DP applicable." },
+  { q: "What is the recurrence for the Longest Common Subsequence (LCS)?", opts: ["dp[i][j] = max(dp[i-1][j], dp[i][j-1])", "dp[i][j] = dp[i-1][j-1]+1 if X[i]=Y[j], else max(dp[i-1][j], dp[i][j-1])", "dp[i][j] = dp[i-1][j-1]+1 always", "dp[i][j] = min(dp[i-1][j], dp[i][j-1])"], ans: 1, explanation: "LCS: if characters match, extend the previous LCS (dp[i-1][j-1]+1). Otherwise, take the best by ignoring one character from either string (max of dp[i-1][j] and dp[i][j-1])." },
+  { q: "Which property of DFS makes it suitable for topological sorting?", opts: ["DFS finds shortest paths", "DFS assigns finish times; reversing the finish-time order gives a valid topological order for DAGs", "DFS detects negative cycles", "DFS always visits nodes in alphabetical order"], ans: 1, explanation: "In DFS on a DAG, a vertex finishes (all descendants explored) before its predecessors. Outputting vertices in reverse finishing order yields a valid topological sort." },
+  { q: "What is the approximation ratio of the greedy 2-approximation for Vertex Cover?", opts: ["1", "2", "log n", "n"], ans: 1, explanation: "The standard 2-approximation for Vertex Cover repeatedly picks an uncovered edge and adds both its endpoints. The optimal cover needs at least one endpoint per edge in a maximal matching, so the greedy cover ≤ 2 × OPT." },
+  { q: "In the context of algorithm design, what is 'memoization'?", opts: ["Pre-sorting input data", "Top-down DP: cache results of recursive function calls to avoid recomputing the same subproblems", "Bottom-up DP with a table", "Memory-efficient sorting"], ans: 1, explanation: "Memoization is top-down DP: wrap a recursive function with a cache. Before computing, check the cache; if the subproblem was solved before, return the stored result. Opposite of tabulation (bottom-up)." },
+  { q: "For an MST with V vertices, how many edges does it contain?", opts: ["V", "V+1", "V-1", "2V-1"], ans: 2, explanation: "A spanning tree of V vertices is a connected acyclic graph with exactly V-1 edges. This is a fundamental property of trees: |E| = |V| - 1." },
+],
+
+insane: [
+  { q: "Subset Sum is NP-Complete. Which argument correctly places it in NP?", opts: ["It requires exponential time to solve, so it's in NP", "Given a certificate (a subset), verifying that its sum equals the target can be done in polynomial time—so Subset Sum ∈ NP", "No polynomial verifier exists for Subset Sum", "NP includes all undecidable problems"], ans: 1, explanation: "NP = problems verifiable in polynomial time. For Subset Sum, a certificate is the subset itself. Summing |subset| numbers takes O(n) time, so membership in NP is immediate." },
+  { q: "Why is the Travelling Salesman Problem (TSP) NP-Hard?", opts: ["All graph problems are NP-Hard", "Hamiltonian Cycle (known NP-Complete) reduces to TSP in polynomial time, and TSP ∈ NP, making it NP-Complete; the optimization version is NP-Hard", "TSP cannot be verified in polynomial time", "TSP has O(n!) solutions, making it automatically NP-Hard"], ans: 1, explanation: "Decision TSP ∈ NP (certificate: a tour, verify length ≤ k in O(n)). Hamiltonian Cycle ≤ₚ TSP (set all edges cost 0/1). So decision TSP is NP-Complete. Optimization TSP is NP-Hard (at least as hard, but not necessarily in NP)." },
+  { q: "P = NP would imply which of these?", opts: ["All problems become unsolvable", "Every NP problem could be solved in polynomial time, making NP-Complete problems tractable and cryptography collapse", "Only NP-Complete problems become easy", "P becomes empty"], ans: 1, explanation: "If P=NP, every problem verifiable in polynomial time would also be solvable in polynomial time. NP-Complete problems (like SAT, TSP) would be polynomial, and cryptographic hardness assumptions would break." },
+  { q: "What is the Cook-Levin theorem?", opts: ["Every NP problem is undecidable", "SAT is NP-Complete: every problem in NP can be reduced to SAT in polynomial time", "P ≠ NP has been proven", "Every NP-Hard problem is in P"], ans: 1, explanation: "Cook-Levin (1971/1973) proved that SAT is NP-Complete—the first NP-Complete problem. Any NP problem can be encoded as a SAT instance in polynomial time, making SAT the canonical NP-Complete problem." },
+  { q: "In amortized analysis, what does the 'potential method' measure?", opts: ["Actual worst-case time per operation", "A virtual energy stored in the data structure; expensive operations discharge this potential, so amortized cost per operation is bounded even if individual operations vary", "The average time over random inputs", "The space used by the algorithm"], ans: 1, explanation: "The potential method assigns a potential Φ to data structure states. Amortized cost = actual cost + ΔΦ. Operations that build potential are cheap; those that release it are expensive but 'pre-paid' by prior cheap operations." },
+  { q: "Which reduction proves that Graph Coloring is NP-Complete?", opts: ["Subset Sum ≤ₚ Graph Coloring", "3-SAT ≤ₚ 3-Coloring: encode variables as graph gadgets so a satisfying assignment corresponds to a valid 3-coloring", "Vertex Cover ≤ₚ Graph Coloring", "MST ≤ₚ Graph Coloring"], ans: 1, explanation: "3-SAT reduces to 3-Coloring. Each variable is a triangle (3 colors = true/false/base). Clause gadgets force at least one literal to be true-colored. A valid 3-coloring ↔ a satisfying assignment." },
+  { q: "What is the relationship between co-NP and NP?", opts: ["co-NP = NP always", "co-NP contains problems whose complements are in NP; whether NP = co-NP is open, but if P=NP then NP=co-NP=P", "co-NP ⊂ P always", "co-NP is the set of all unsolvable problems"], ans: 1, explanation: "co-NP: problems where 'no' instances have polynomial certificates. Complement of an NP problem is in co-NP. NP∩co-NP includes problems like primality testing. NP=co-NP iff NP-Complete problems have polynomial proofs of non-membership." },
+  { q: "What guarantees the correctness of the greedy algorithm for Huffman Coding?", opts: ["The exchange argument: replacing any non-greedy merge with the cheapest-pair merge cannot increase total cost, proving the greedy assignment is optimal", "Huffman trees always have O(n) height", "The problem has overlapping subproblems", "Each symbol must appear the same number of times"], ans: 0, explanation: "The exchange argument: in any optimal prefix code tree, the two lowest-frequency symbols must be siblings at the deepest level. Swapping any deeper pair to be the two-lowest-frequency symbols doesn't increase cost, proving Huffman's greedy merge is optimal." },
+  { q: "For the 2-approximation algorithm for TSP with triangle inequality, what does the bound guarantee?", opts: ["The tour is at most n times longer than optimal", "The greedy tour is at most 2 × OPT in length, provable because the MST cost ≤ OPT, and the Eulerian tour on the doubled MST is ≤ 2×MST", "The bound is tight: greedy always achieves exactly 2×OPT", "No approximation ratio can be proven for TSP"], ans: 1, explanation: "The MST of the metric TSP instance has cost ≤ OPT (removing any edge from the optimal tour gives a spanning tree). Doubling MST edges gives an Eulerian graph; shortcutting the Euler tour (triangle inequality) gives a Hamiltonian tour ≤ 2×MST ≤ 2×OPT." },
+  { q: "What does it mean for a problem to be 'undecidable' vs 'NP-Hard'?", opts: ["Undecidable and NP-Hard mean the same thing", "Undecidable: no Turing machine can solve it at all (e.g. Halting Problem). NP-Hard: no known polynomial algorithm, but it is computable—these are different complexity levels", "All NP-Hard problems are undecidable", "Undecidable problems are always easier than NP-Hard"], ans: 1, explanation: "Undecidability is about computability—no algorithm exists at all. NP-Hardness is about efficiency—algorithms exist but none run in polynomial time (under P≠NP). NP-Hard problems are decidable; undecidable problems are beyond even NP-Hard." },
+  { q: "What is the Vertex Cover Problem and why is it NP-Complete?", opts: ["Finding the vertex with most edges; solved in O(n)", "A vertex cover is a subset S s.t. every edge has at least one endpoint in S. It's NP-Complete because Independent Set ≤ₚ Vertex Cover, and IS is NP-Complete", "Vertex Cover is in P via greedy", "Vertex Cover reduces to MST in linear time"], ans: 1, explanation: "Independent Set ≤ₚ Vertex Cover: S is an independent set ↔ V\\ S is a vertex cover. Since IS is NP-Complete, Vertex Cover is too. Verification: for a certificate S, check every edge has an endpoint in S—O(E) time." },
+  { q: "How does the Christofides algorithm improve over the 2-approximation for metric TSP?", opts: ["It achieves OPT exactly", "It achieves a 3/2-approximation by using MST + minimum-weight perfect matching on odd-degree vertices + Eulerian circuit shortcutting", "It achieves a log(n) approximation", "It uses dynamic programming for exact solution"], ans: 1, explanation: "Christofides (1976): Build MST (≤OPT), find min-weight perfect matching on odd-degree vertices (≤OPT/2), combine for Eulerian multigraph, shortcut for Hamiltonian tour. Total ≤ 3/2 × OPT. Still the best known polynomial approximation for metric TSP." },
+  { q: "What is the time complexity of the exact TSP algorithm via bitmask DP (Held-Karp)?", opts: ["O(n!)", "O(2ⁿ · n²)", "O(nⁿ)", "O(n³)"], ans: 1, explanation: "Held-Karp DP: state = (visited set bitmask, current city). There are 2ⁿ × n states; each transition is O(n). Total: O(2ⁿ · n²). Much better than O(n!) brute force, but still exponential." },
+  { q: "In backtracking for N-Queens, what is the 'pruning condition' at each placement?", opts: ["Only prune if the board is full", "Prune if the newly placed queen attacks any previously placed queen via same column, same row, or same diagonal—no need to explore further subtrees", "Prune only on row conflicts", "Prune if N queens haven't been placed in N steps"], ans: 1, explanation: "At each row, before placing a queen in a column, check: (1) no queen in that column, (2) no queen on the same main diagonal (row-col = const), (3) no queen on same anti-diagonal (row+col = const). If any holds, prune the branch." },
+  { q: "What is the significance of the 'regularity condition' in the Master Theorem?", opts: ["It ensures f(n) is monotonically increasing", "In Case 3, a·f(n/b) ≤ c·f(n) for c<1 ensures the root dominates the recursion; without it, Case 3 wouldn't apply even if f(n) = Ω(n^(log_b(a)+ε))", "It's required for Case 1 only", "It ensures the recurrence has a unique solution"], ans: 1, explanation: "Case 3 requires the regularity condition: a·f(n/b) ≤ c·f(n) for constant c<1 and large n. This ensures the cost at each level is geometrically decreasing upward so the top level (root) dominates the total work." },
+  { q: "What is the complexity implication if any NP-Complete problem is solved in polynomial time?", opts: ["Only that one problem becomes easy", "P = NP: since all NP problems reduce to any NP-Complete problem, a poly-time solution for one gives poly-time solutions for all NP problems", "NP-Hard problems remain hard", "Only problems in co-NP become easy"], ans: 1, explanation: "NP-Completeness means every NP problem ≤ₚ this problem. A polynomial-time algorithm for any NP-Complete problem combined with the reductions gives polynomial algorithms for all NP problems, collapsing P = NP." },
+  { q: "Which of these correctly describes the relationship P ⊆ NP ⊆ NP-Hard?", opts: ["P ⊆ NP ⊆ NP-Hard is incorrect; NP and NP-Hard don't relate", "P ⊆ NP (every deterministic poly-time language is verifiable in poly-time). NP ⊆ NP-Hard is FALSE—NP problems are not necessarily NP-Hard. NP-Hard problems are AT LEAST as hard as NP-Complete", "P = NP = NP-Hard always", "NP-Hard ⊆ NP ⊆ P"], ans: 1, explanation: "P ⊆ NP (correct). NP ⊆ NP-Hard is NOT true—NP-Hard problems are at least as hard as any NP problem, and NP problems are generally not that hard. NP-Complete = NP ∩ NP-Hard is the intersection layer." },
+  { q: "What is the Graph Coloring Problem's connection to real-world applications?", opts: ["Only used for artistic purposes", "Register allocation in compilers (variables = nodes, interference = edges; colors = registers), scheduling (time slots = colors), map coloring, frequency assignment in networks", "Only applicable to planar graphs", "Equivalent to finding shortest paths"], ans: 1, explanation: "Graph Coloring has rich applications: compiler register allocation (conflicting variable lifetimes can't share registers), task scheduling (conflicting tasks get different time slots), frequency assignment (interference → different frequencies), and the classic 4-color map problem." },
+  { q: "In the context of approximation algorithms, what does an 'approximation ratio of ρ(n)' mean?", opts: ["The algorithm runs in O(ρ(n)) time", "For any input, the algorithm's solution cost is within a factor ρ(n) of the optimal cost: cost(ALG) ≤ ρ(n) × cost(OPT) for minimization", "The algorithm solves ρ(n)% of inputs correctly", "ρ(n) bounds the algorithm's memory usage"], ans: 1, explanation: "For a minimization problem, an approximation ratio ρ(n) guarantees: ALG's cost ≤ ρ(n) × OPT. For maximization: ALG ≥ OPT/ρ(n). Smaller ρ = better approximation. ρ=1 means exact optimality." },
+  { q: "What is the key insight of the 'Akra-Bazzi' theorem compared to the Master Theorem?", opts: ["Akra-Bazzi only applies to divide-and-conquer", "Akra-Bazzi handles recurrences where subproblem sizes are unequal (T(n) = Σaᵢ·T(bᵢn) + f(n)), generalizing Master Theorem which requires equal splits", "Akra-Bazzi gives less precise bounds than Master Theorem", "Akra-Bazzi requires f(n) to be a polynomial"], ans: 1, explanation: "The Master Theorem requires all recursive calls to be on size n/b. Akra-Bazzi handles T(n) = Σaᵢ·T(bᵢn) + f(n) with different bᵢ, making it applicable to a much broader class of divide-and-conquer recurrences." },
+]
+};
+
+const UNLOCK_THRESHOLD = 70;
+const LEVEL_ORDER = ['easy','medium','hard','insane'];
+const LEVEL_NAMES = { easy:'Initiate', medium:'Practitioner', hard:'Analyst', insane:'Theorist' };
+
+// State
+let state = {
+  history: JSON.parse(localStorage.getItem('daa_history') || '[]'),
+  bestScores: JSON.parse(localStorage.getItem('daa_best') || '{}'),
+};
+
+let quiz = null; // current quiz state
+
+function saveState() {
+  localStorage.setItem('daa_history', JSON.stringify(state.history));
+  localStorage.setItem('daa_best', JSON.stringify(state.bestScores));
+}
+
+function isUnlocked(levelId) {
+  if (levelId === 'easy') return true;
+  const idx = LEVEL_ORDER.indexOf(levelId);
+  const prev = LEVEL_ORDER[idx - 1];
+  return (state.bestScores[prev] || 0) >= UNLOCK_THRESHOLD;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderHome() {
+  document.getElementById('home-screen').style.display = '';
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+
+  const grid = document.getElementById('levels-grid');
+  grid.innerHTML = '';
+
+  LEVEL_ORDER.forEach((id, idx) => {
+    const level = LEVELS[idx];
+    const unlocked = isUnlocked(id);
+    const best = state.bestScores[id] || null;
+    const total = QUESTIONS[id].length;
+
+    const card = document.createElement('div');
+    card.className = `level-card ${id} ${unlocked ? '' : 'locked'}`;
+    card.innerHTML = `
+      <div class="level-header">
+        <span class="level-badge">${level.badge}</span>
+        <span class="lock-icon">${unlocked ? '▶' : '🔒'}</span>
+      </div>
+      <div class="level-name">${level.name}</div>
+      <div class="level-desc">${level.desc}</div>
+      <div class="level-stats">
+        <span class="stat"><span>${total}</span> questions</span>
+        <span class="stat"><span>${UNLOCK_THRESHOLD}%</span> to unlock next</span>
+      </div>
+      ${best !== null ? `<div class="best-score">Best: ${best}%</div>` : ''}
+      ${!unlocked ? `<div class="unlock-hint">Unlock: score ${UNLOCK_THRESHOLD}%+ on ${LEVEL_NAMES[LEVEL_ORDER[idx-1]]}</div>` : ''}
+    `;
+    if (unlocked) card.onclick = () => startQuiz(id);
+    grid.appendChild(card);
+  });
+
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!state.history.length) {
+    list.innerHTML = '<div class="no-history">No attempts yet. Start with Level 01.</div>';
+    return;
+  }
+  list.innerHTML = state.history.slice().reverse().map(h => `
+    <div class="history-item ${h.level}">
+      <div class="history-dot"></div>
+      <span class="history-level">${LEVELS[LEVEL_ORDER.indexOf(h.level)].badge}</span>
+      <span class="history-score">${h.score}% (${h.correct}/${h.total})</span>
+      <span class="history-date">${h.date}</span>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  if (!confirm('Clear all history and best scores?')) return;
+  state.history = [];
+  state.bestScores = {};
+  saveState();
+  renderHome();
+}
+
+function startQuiz(levelId) {
+  const qs = shuffle(QUESTIONS[levelId]).map(q => {
+    // Shuffle options but track correct answer
+    const indices = [0,1,2,3];
+    const shuffledIdx = shuffle(indices);
+    const newOpts = shuffledIdx.map(i => q.opts[i]);
+    const newAns = shuffledIdx.indexOf(q.ans);
+    return { ...q, opts: newOpts, ans: newAns };
+  });
+
+  quiz = {
+    levelId,
+    questions: qs,
+    current: 0,
+    correct: 0,
+    answered: false,
+  };
+
+  document.getElementById('home-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = '';
+  document.getElementById('result-screen').style.display = 'none';
+
+  const level = LEVELS[LEVEL_ORDER.indexOf(levelId)];
+  const badge = document.getElementById('quiz-badge');
+  badge.textContent = level.badge + ' · ' + level.name;
+  badge.className = `quiz-level-badge`;
+  badge.style.cssText = '';
+  const colors = { easy: 'var(--easy)', medium: 'var(--medium)', hard: 'var(--hard)', insane: 'var(--insane)' };
+  badge.style.color = colors[levelId];
+  badge.style.background = `color-mix(in srgb, ${colors[levelId]} 12%, transparent)`;
+  badge.style.border = `1px solid color-mix(in srgb, ${colors[levelId]} 30%, transparent)`;
+  badge.style.padding = '4px 12px';
+  badge.style.borderRadius = '12px';
+  badge.style.fontFamily = "'Space Mono', monospace";
+  badge.style.fontSize = '11px';
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quiz.questions[quiz.current];
+  const total = quiz.questions.length;
+  const idx = quiz.current;
+
+  document.getElementById('q-counter').textContent = `${idx+1} / ${total}`;
+  document.getElementById('q-number').textContent = `QUESTION ${String(idx+1).padStart(2,'0')}`;
+  document.getElementById('q-text').textContent = q.q;
+
+  // Progress bar
+  const pct = (idx / total) * 100;
+  const fill = document.getElementById('progress-fill');
+  fill.style.width = pct + '%';
+  fill.className = `progress-fill ${quiz.levelId}-fill`;
+
+  // Options
+  const grid = document.getElementById('options-grid');
+  const letters = ['A','B','C','D'];
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('explanation-box').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  quiz.answered = false;
+
+  // Animate question card
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = 'fadeUp 0.3s ease';
+}
+
+function selectAnswer(chosen) {
+  if (quiz.answered) return;
+  quiz.answered = true;
+
+  const q = quiz.questions[quiz.current];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  btns[q.ans].classList.add('correct');
+  if (chosen !== q.ans) {
+    btns[chosen].classList.add('wrong');
+  } else {
+    quiz.correct++;
+  }
+
+  document.getElementById('explanation-text').textContent = q.explanation;
+  document.getElementById('explanation-box').style.display = 'block';
+
+  const nextBtn = document.getElementById('next-btn');
+  const isLast = quiz.current === quiz.questions.length - 1;
+  nextBtn.textContent = isLast ? 'View Results →' : 'Next Question →';
+  nextBtn.className = `next-btn ${quiz.levelId}-btn`;
+  nextBtn.style.display = 'block';
+}
+
+function nextQuestion() {
+  if (quiz.current < quiz.questions.length - 1) {
+    quiz.current++;
+    renderQuestion();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById('home-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = '';
+
+  const total = quiz.questions.length;
+  const correct = quiz.correct;
+  const pct = Math.round((correct / total) * 100);
+  const levelId = quiz.levelId;
+
+  // Update best score
+  if (!state.bestScores[levelId] || pct > state.bestScores[levelId]) {
+    state.bestScores[levelId] = pct;
+  }
+
+  // Add to history
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) + ' ' +
+    now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+  state.history.push({ level: levelId, score: pct, correct, total, date: dateStr });
+  saveState();
+
+  // Emoji
+  const emoji = pct >= 90 ? '🏆' : pct >= 70 ? '⚡' : pct >= 50 ? '📘' : '🔁';
+  document.getElementById('result-emoji').textContent = emoji;
+
+  const scoreEl = document.getElementById('result-score');
+  scoreEl.textContent = pct + '%';
+  const colors = { easy: '#00e5a0', medium: '#fbbf24', hard: '#f97316', insane: '#e879f9' };
+  scoreEl.style.color = colors[levelId];
+
+  document.getElementById('result-label').textContent = `${correct} of ${total} correct · ${LEVELS[LEVEL_ORDER.indexOf(levelId)].name}`;
+
+  const bar = document.getElementById('score-bar');
+  bar.style.background = colors[levelId];
+  setTimeout(() => { bar.style.width = pct + '%'; }, 100);
+
+  const msg = document.getElementById('result-msg');
+  if (pct >= 90) msg.innerHTML = `<strong>Outstanding.</strong> You've mastered this level. Your grasp of DAA theory is exceptional.`;
+  else if (pct >= 70) msg.innerHTML = `<strong>Solid performance.</strong> You understand the core concepts. Review the questions you missed.`;
+  else if (pct >= 50) msg.innerHTML = `<strong>Keep going.</strong> A decent start, but some gaps remain. Revisit the explanations and retake.`;
+  else msg.innerHTML = `<strong>More practice needed.</strong> Focus on the concepts you got wrong. Every attempt builds understanding.`;
+
+  // Unlock banner
+  const banner = document.getElementById('unlock-banner');
+  const idx = LEVEL_ORDER.indexOf(levelId);
+  if (pct >= UNLOCK_THRESHOLD && idx < LEVEL_ORDER.length - 1) {
+    const nextLevel = LEVELS[idx + 1];
+    const wasLocked = !isUnlocked(LEVEL_ORDER[idx + 1]);
+    if (wasLocked || true) {
+      banner.style.display = 'block';
+      banner.textContent = `🔓 ${nextLevel.badge} ${nextLevel.name} ${pct >= UNLOCK_THRESHOLD ? 'unlocked!' : `requires ${UNLOCK_THRESHOLD}% — keep trying`}`;
+    }
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function retakeQuiz() {
+  startQuiz(quiz.levelId);
+}
+
+function goHome() {
+  renderHome();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Init
+renderHome();
+</script>
+</body>
+</html>
